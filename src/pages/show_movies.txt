@@ -1,0 +1,101 @@
+import { useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { axiosInstance } from "../network/axiosInstance";
+import { useDispatch, useSelector } from "react-redux";
+import { addToFavs, removeFromFavs } from "../Redux/Actions/ActionAdd2Fav";
+import { Icon } from "../component/icon";
+
+function ShowMovie() {
+    const params = useParams();
+    const [movie, setMovie] = useState({});
+
+    const dispatch = useDispatch();
+    const myFavs = useSelector((state) => state.combineFavs.favs);
+
+    const isFav = myFavs.some((f) => f.id === movie.id);
+
+    const toggleFav = () => {
+        if (isFav) {
+            dispatch(removeFromFavs(movie.id));
+        } else {
+            dispatch(
+                addToFavs({
+                    id: movie.id,
+                    name: movie.title,
+                    poster: movie.poster_path,
+                })
+            );
+        }
+    };
+
+    useEffect(() => {
+        axiosInstance
+            .get(`/movie/${params.id}`)
+            .then((res) => setMovie(res.data))
+            .catch((err) => console.log(err));
+    }, [params.id]);
+
+    return (
+        <div className="container py-5">
+            {movie.id ? (
+                <div className="row align-items-center">
+                    {/* صورة الفيلم */}
+                    <div className="col-md-4 text-center mb-4">
+                        <img
+                            src={`https://image.tmdb.org/t/p/w500${movie.poster_path}`}
+                            alt={movie.title}
+                            className="img-fluid rounded shadow-lg"
+                        />
+
+                        {/* زرار اللايك */}
+                        <button className="btn mt-3" onClick={toggleFav}>
+                            {isFav ? (
+                                <Icon name="heart" fill="fill" color="red" />
+                            ) : (
+                                <Icon name="heart" fill="line" />
+                            )}
+                        </button>
+                    </div>
+
+                    {/* تفاصيل الفيلم */}
+                    <div className="col-md-8">
+                        <h1 className="fw-bold mb-3">{movie.title}</h1>
+                        <p className="text-muted fst-italic">
+                            {movie.tagline ? `"${movie.tagline}"` : ""}
+                        </p>
+                        <p className="lead">{movie.overview}</p>
+
+                        <div className="mt-4">
+                            <span className="badge bg-primary fs-6 me-2">
+                                ⭐ {movie.vote_average?.toFixed(1)}
+                            </span>
+                            <span className="badge bg-secondary fs-6 me-2">
+                                ⏳ {movie.runtime} minutes
+                            </span>
+                            <span className="badge bg-success fs-6">
+                                📅 {movie.release_date}
+                            </span>
+                        </div>
+
+                        {/* التصنيفات */}
+                        <div className="mt-3">
+                            {movie.genres?.map((genre) => (
+                                <span
+                                    key={genre.id}
+                                    className="badge bg-dark text-light me-2 mb-2"
+                                >
+                                    {genre.name}
+                                </span>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            ) : (
+                <h3 className="text-center text-muted">جاري التحميل...</h3>
+                // <Spinner/>
+            )}
+        </div>
+    );
+}
+
+export default ShowMovie;
